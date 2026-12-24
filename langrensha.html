@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>狼人杀 · 暗夜皇宫</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08090d;color:#eee;font-family:"Microsoft YaHei",sans-serif;min-height:100vh}
+.page{display:none;min-height:100vh;padding:24px 16px;text-align:center;background:radial-gradient(ellipse at center,#292126 0%,#101015 55%,#050608 100%)}
+.page.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{font-size:38px;letter-spacing:9px;color:#d7b5a0;text-shadow:0 0 25px #8b2929}
+h2{letter-spacing:4px;color:#d4b6a0}
+p{color:#aaa;line-height:1.8}
+button{background:linear-gradient(135deg,#541d25,#171116);border:1px solid #a77c69;color:#eee;padding:13px 22px;margin:7px;font-size:14px;letter-spacing:2px;cursor:pointer;border-radius:4px}
+button:hover{background:#762d35}
+button:disabled{opacity:.4;cursor:not-allowed}
+.panel{width:min(520px,100%);padding:23px 17px;border:1px solid #584044;background:#111116ed;box-shadow:0 0 35px #000}
+.royal{width:min(700px,100%);height:300px;border:1px solid #49383b;background:linear-gradient(#0008,#000b),radial-gradient(ellipse at center,#49333b,#151218 65%,#08090d);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:20px}
+.shadow{font-size:100px;color:#050505;text-shadow:0 0 25px #a02b36}
+.small{font-size:11px;color:#8d7777;letter-spacing:3px}
+.options{display:flex;flex-wrap:wrap;justify-content:center}
+.role{font-size:38px;color:#d8b4a1;margin:20px;letter-spacing:7px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(650px,100%);margin:15px auto}
+.player{background:#17151a;border:1px solid #49383b;padding:14px 8px;border-radius:5px}
+.player.dead{opacity:.35;filter:grayscale(1)}
+.player strong{display:block;color:#d8b4a1;margin-bottom:7px}
+.player span{font-size:12px;color:#999}
+.story{text-align:left;background:#19151a;border-left:3px solid #8b424b;padding:14px;margin:14px 0;color:#c8b9b5;line-height:1.8}
+.status{color:#c58e7e;font-size:13px;letter-spacing:2px}
+#game{justify-content:flex-start;padding-top:25px}
+#game .panel{margin:10px auto}
+#log{max-height:150px;overflow:auto;text-align:left;font-size:13px;color:#aaa}
+</style>
+</head>
+<body>
+<section class="page active" id="home">
+ <div class="royal"><div class="small">暗夜皇宫</div><div class="shadow">♟</div><h2>暗夜之主</h2><div class="small">黑夜正在注视着你</div></div>
+ <h1>狼人杀</h1><p>真相，隐藏在黑夜之中。</p>
+ <button onclick="show('gender')">开始游玩</button><div class="small">欢迎来到黑暗世界</div>
+</section>
+<section class="page" id="gender">
+ <div class="panel"><h2>选择你的性别</h2>
+ <div class="options"><button onclick="choose('男性')">男性</button><button onclick="choose('女性')">女性</button><button onclick="choose('保密')">保密</button></div>
+ <p id="genderText">尚未选择</p><button onclick="show('main')">确定</button></div>
+</section>
+<section class="page" id="main">
+ <h1>狼人杀</h1><p>黑夜已经开始</p><div class="panel">
+ <div class="options"><button onclick="show('activity')">活动</button><button onclick="show('notice')">通告</button><button onclick="show('version')">版本</button></div>
+ <button onclick="show('mode')">直接进入游戏</button></div>
+</section>
+<section class="page" id="activity"><div class="panel"><h2>活动中心</h2><p>暂无活动</p><button onclick="show('main')">返回</button></div></section>
+<section class="page" id="notice"><div class="panel"><h2>官方通告</h2><p>狼人杀正式开幕</p><p>皇宫的大门已经开启，真相等待揭晓。</p><button onclick="show('main')">返回</button></div></section>
+<section class="page" id="version"><div class="panel"><h2>版本信息</h2><div class="role">2026.1.0</div><button onclick="show('main')">返回</button></div></section>
+<section class="page" id="mode"><h1>游戏模式</h1><div class="panel"><button onclick="show('draw')">单人游玩</button><p>其他模式</p><p>敬请期待</p><button onclick="show('main')">返回</button></div></section>
+<section class="page" id="draw"><h2>命运角色抽取</h2><p>你的身份将决定你的命运。</p><div class="panel"><div class="role" id="role">？</div><p id="drawText">准备好迎接黑夜了吗？</p><button id="drawBtn" onclick="drawRole()">开始抽取</button></div></section>
+<section class="page" id="ready"><h1>身份揭晓</h1><div class="panel"><div class="role" id="finalRole"></div><p id="roleDescription"></p><button onclick="startGame()">进入皇宫</button></div></section>
+<section class="page" id="game">
+ <h2 id="roundTitle">第一夜 · 降临</h2><div class="panel"><div class="status" id="phaseStatus">皇宫正在等待你的选择</div><div class="story" id="caseStory"></div><p id="phaseText"></p><div id="actionArea"></div></div>
+ <div class="panel"><h2>皇宫成员</h2><div class="cards" id="players"></div></div><div class="panel"><h2>事件记录</h2><div id="log"></div></div>
+</section>
+<section class="page" id="result"><h1 id="resultTitle">游戏结束</h1><div class="panel"><div class="role" id="resultRole"></div><p id="resultText"></p><div id="reveal"></div><button onclick="resetGame()">再来一局</button><button onclick="show('main')">返回主页面</button></div></section>
+<script>
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active')}
+let gender='';function choose(g){gender=g;$('genderText').innerText='已选择：'+g}
+const rolePool=['狼人','平民','女巫'];
+const names=['亚瑟','艾琳','凯撒','莉莉丝','诺亚','维克多'];
+const personalities=['冷静理智','谨慎多疑','大胆直接','神秘沉默','善于分析','活泼健谈'];
+const cases=[
+{story:'古老的黑曜石皇宫今晚再次开启。七位受邀者围坐在长桌旁，每个人都收到了一封没有署名的邀请函。没有人知道，谁才是真正的主人。'},
+{story:'一份神秘档案突然出现在大厅中央。档案记载着皇宫中隐藏的秘密，而其中一名成员似乎早已知道所有真相。'},
+{story:'尘封多年的皇室档案被重新打开。每个人的身份和过去都成为了谜题，信任开始变得十分珍贵。'}
+];
+let userRole='',players=[],round=1,finished=false,logs=[],aiVictim='';
+function drawRole(){
+ const btn=$('drawBtn');btn.disabled=true;let count=0;
+ const timer=setInterval(()=>{$('role').innerText=rolePool[Math.floor(Math.random()*3)];count++;
+ if(count>=25){clearInterval(timer);userRole=rolePool[Math.floor(Math.random()*3)];$('role').innerText=userRole;$('finalRole').innerText=userRole;
+ const descriptions={'狼人':'你属于狼人阵营。夜晚选择行动目标，白天隐藏身份。','平民':'你属于平民阵营。通过观察和讨论找出狼人。','女巫':'你属于平民阵营。拥有特殊的夜晚行动机会。'};
+ $('roleDescription').innerText=descriptions[userRole];$('drawText').innerText='身份抽取完成';btn.disabled=false;setTimeout(()=>show('ready'),900)}},100)
+}
+function startGame(){
+ players=[{name:'你',role:userRole,alive:true,human:true}];
+ let deck=['狼人','狼人','女巫','预言家','平民','平民'];
+ const index=deck.indexOf(userRole);if(index>=0)deck.splice(index,1);
+ deck.sort(()=>Math.random()-.5);
+ names.forEach((name,i)=>players.push({name,role:deck[i],alive:true,human:false,personality:personalities[i]}));
+ round=1;finished=false;logs=[];show('game');log('皇宫大门关闭。七位成员已经入座。');beginNight()
+}
+function log(msg){logs.unshift('· '+msg);$('log').innerHTML=logs.map(x=>'<div>'+x+'</div>').join('')}
+function alive(){return players.filter(p=>p.alive)}
+function wolves(){return alive().filter(p=>p.role==='狼人')}
+function getPlayer(name){return players.find(p=>p.name===name)}
+function playerCards(){$('players').innerHTML=players.map(p=>`<div class="player ${p.alive?'':'dead'}"><strong>${p.name}</strong><span>${p.alive?'在场':'已离场'}</span>${p.human?'':'<div class="small">电脑成员</div>'}</div>`).join('')}
+function checkWin(){
+ const w=wolves().length,others=alive().length-w;
+ if(w===0){endGame('平民阵营胜利','所有狼人都已被找出。');return true}
+ if(w>=others){endGame('狼人阵营胜利','狼人已经掌握皇宫的局势。');return true}
+ if(!getPlayer('你').alive){endGame('本局结束','你已经离开本局游戏。');return true}
+ return false
+}
+function beginNight(){
+ if(finished)return;
+ $('roundTitle').innerText='第'+round+'夜 · 黑暗降临';$('phaseStatus').innerText='黑夜阶段';
+ $('caseStory').innerText=cases[(round-1)%cases.length].story;
+ $('phaseText').innerText='夜幕降临，皇宫的灯光逐渐熄灭。请执行你的身份行动。';playerCards();
+ if(!getPlayer('你').alive){endGame('游戏结束','你已经离开本局游戏。');return}
+ if(userRole==='狼人'){
+  renderTargets('选择今晚的行动目标',alive().filter(p=>p.role!=='狼人'&&p.name!=='你'),name=>{log('你选择了行动目标：'+name+'。');nightResolve(name)})
+ }else if(userRole==='女巫'){
+  renderTargets('女巫：选择是否使用药剂',alive().filter(p=>p.name!=='你'),name=>{if(name){log('你使用药剂帮助了'+name+'。')}else log('你选择保留药剂。');nightResolve(name)},true)
+ }else{
+  $('actionArea').innerHTML='<p>你是平民，没有夜晚技能。</p><button onclick="nightResolve()">等待天亮</button>';aiNight()
+ }
+}
+function renderTargets(title,targets,callback,skip=false){
+ let html='<p>'+title+'</p>';
+ targets.forEach(p=>{html+=`<button onclick="chooseTarget('${p.name}')">${p.name}</button>`});
+ if(skip)html+='<button onclick="chooseTarget(\\'\\')">暂不使用</button>';
+ $('actionArea').innerHTML=html;
+ window.chooseTarget=name=>callback(name)
+}
+function aiNight(){
+ const aiWolves=wolves().filter(p=>!p.human);
+ if(aiWolves.length){const possible=alive().filter(p=>p.role!=='狼人');if(possible.length)aiVictim=possible[Math.floor(Math.random()*possible.length)].name}
+}
+function nightResolve(target){
+ if(userRole==='狼人'&&target)aiVictim=target;
+ const victim=getPlayer(aiVictim);
+ if(victim&&victim.alive){victim.alive=false;log('夜晚结束后，'+victim.name+'离开了本局。')}
+ else log('这一夜十分平静，没有成员离场。');
+ aiVictim='';playerCards();if(checkWin())return;setTimeout(beginDay,700)
+}
+function beginDay(){
+ $('roundTitle').innerText='第'+round+'天 · 皇宫议事';$('phaseStatus').innerText='白天阶段';
+ $('caseStory').innerText='晨光照进皇宫。所有幸存成员重新聚集，昨夜发生的事情成为今日讨论的焦点。';
+ $('phaseText').innerText='电脑成员开始发表自己的看法。你可以选择一位成员进行投票。';
+ let speeches=alive().filter(p=>!p.human).map(p=>{
+  const susp=alive().filter(x=>x.role==='狼人'&&x.name!==p.name);
+  const target=susp.length?susp[Math.floor(Math.random()*susp.length)].name:'暂时没有发现可疑人物';
+  const lines=['我认为我们需要仔细分析昨晚的情况。','我觉得'+target+'值得进一步观察。','现在不能轻易相信任何人。','我有自己的判断，但希望先听听大家的意见。'];
+  return p.name+'：'+lines[Math.floor(Math.random()*lines.length)]
+ });
+ $('actionArea').innerHTML='<div class="story">'+speeches.map(s=>'<p>'+s+'</p>').join('')+'</div><p>选择你认为最可疑的成员：</p>'+alive().filter(p=>p.name!=='你').map(p=>`<button onclick="vote('${p.name}')">${p.name}</button>`).join('')+'<button onclick="vote(null)">暂时弃票</button>';
+ playerCards()
+}
+function vote(name){
+ if(finished)return;
+ const counts={};if(name)counts[name]=1;
+ alive().filter(p=>!p.human).forEach(p=>{
+  const candidates=alive().filter(x=>x.name!==p.name);if(!candidates.length)return;
+  const suspicious=candidates.filter(x=>x.role==='狼人');
+  let target=Math.random()<.55&&suspicious.length?suspicious[Math.floor(Math.random()*suspicious.length)]:candidates[Math.floor(Math.random()*candidates.length)];
+  counts[target.name]=(counts[target.name]||0)+1
+ });
+ const max=Math.max(...Object.values(counts),0),winners=Object.keys(counts).filter(k=>counts[k]===max);
+ if(winners.length){const eliminated=getPlayer(winners[Math.floor(Math.random()*winners.length)]);eliminated.alive=false;log('投票结果：'+eliminated.name+'离开了本局。')}
+ else log('本轮没有成员被投票选出。');
+ playerCards();if(checkWin())return;round++;setTimeout(beginNight,900)
+}
+function endGame(title,message){
+ finished=true;$('resultTitle').innerText=title;$('resultRole').innerText=userRole;$('resultText').innerText=message;
+ $('reveal').innerHTML='<h3>成员身份揭晓</h3>'+players.map(p=>`<p>${p.name}：${p.role}（${p.alive?'在场':'离场'}）</p>`).join('');show('result')
+}
+function resetGame(){$('drawBtn').disabled=false;$('drawBtn').innerText='开始抽取';$('drawBtn').onclick=drawRole;$('role').innerText='？';$('drawText').innerText='准备好迎接黑夜了吗？';show('draw')}
+</script>
+</body>
+</html>
